@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 from .prepare import ANSWERED, MISSING, NOT_APPLICABLE, Node
+from .progress import make_progress
 from .schema import Survey
 
 
@@ -68,11 +69,19 @@ class SurveyNetwork:
         return order
 
     # ------------------------------------------------------------------ #
-    def simulate(self, n: int, seed: int | None = None, with_status: bool = False) -> pd.DataFrame:
+    def simulate(
+        self,
+        n: int,
+        seed: int | None = None,
+        with_status: bool = False,
+        progress=None,
+    ) -> pd.DataFrame:
+        reporter = make_progress(progress)
         rng = np.random.default_rng(seed)
         frame = pd.DataFrame(index=range(n))
 
-        for node in self.order:
+        reporter.write(f"Simulating responses ({n} rows, {len(self.order)} nodes)")
+        for node in reporter.iter(self.order, desc="Simulating responses", unit="node"):
             meta = self.nodes[node]
             q = meta.question
             if meta.kind == "status":
@@ -87,6 +96,7 @@ class SurveyNetwork:
             for q in self.survey:
                 if q.has_status:
                     out[q.status_node] = frame[q.status_node]
+        reporter.write(f"Simulation complete ({len(out)} rows)")
         return out
 
     def _sample_status(self, node, q, frame, rng, n):

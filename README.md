@@ -77,6 +77,31 @@ A complete, runnable example (with a ground-truth data generator) lives in
 python -m examples.tobacco_survey
 ```
 
+For a single guided tour of every feature — all response types, statistical
+missingness, skip logic, expert knowledge and the fit/simulate/validate loop —
+see [`examples/health_survey.py`](examples/health_survey.py):
+
+```bash
+python -m examples.health_survey
+```
+
+## Progress reporting
+
+The framework is silent by default.  Long runs can opt into progress output on
+the high-level methods:
+
+```python
+model = SurveyModel(survey).fit(real_df, progress=True)
+synthetic = model.simulate(10_000, progress=True)
+report = model.validate(real_df, synthetic, progress=True)
+```
+
+`progress=True` uses a `tqdm` progress bar in an interactive terminal when
+`tqdm` is already installed, and falls back to periodic text logs otherwise.
+Use `progress="log"` for deterministic text output in batch jobs, or
+`progress="bar"` to prefer a bar.  `fit(..., verbose=True)` still prints the
+accepted hill-climb moves and now also enables fit progress.
+
 ## Defining a survey
 
 ### Questions
@@ -216,5 +241,6 @@ surveysim/
   validation.py   real-vs-simulated diagnostics
   model.py        SurveyModel high-level API
 examples/tobacco_survey.py
+examples/health_survey.py    full feature tour
 tests/test_framework.py
 ```

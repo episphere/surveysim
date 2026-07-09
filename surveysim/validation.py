@@ -13,6 +13,7 @@ import pandas as pd
 from scipy import stats
 
 from .prepare import applicability
+from .progress import make_progress
 from .schema import Survey
 
 
@@ -44,14 +45,22 @@ class ValidationReport:
         return self.summary()
 
 
-def validate(survey: Survey, real: pd.DataFrame, sim: pd.DataFrame) -> ValidationReport:
-    return ValidationReport(
-        marginals=_marginals(survey, real, sim),
-        missingness=_missingness(survey, real, sim),
-        skip_violations=_skip_violations(survey, sim),
-        dependencies=_dependencies(survey, real, sim),
-        associations=_associations(survey, real, sim),
-    )
+def validate(survey: Survey, real: pd.DataFrame, sim: pd.DataFrame, progress=None) -> ValidationReport:
+    reporter = make_progress(progress)
+    reporter.write("Validating synthetic data")
+    results = {}
+    steps = [
+        ("marginals", "marginals", lambda: _marginals(survey, real, sim)),
+        ("missingness", "missingness", lambda: _missingness(survey, real, sim)),
+        ("skip logic", "skip_violations", lambda: _skip_violations(survey, sim)),
+        ("numeric dependencies", "dependencies", lambda: _dependencies(survey, real, sim)),
+        ("categorical associations", "associations", lambda: _associations(survey, real, sim)),
+    ]
+    with reporter.bar(total=len(steps), desc="Validating synthetic data", unit="step") as bar:
+        for label, key, fn in steps:
+            results[key] = fn()
+            bar.update(1, detail=label)
+    return ValidationReport(**results)
 
 
 def _marginals(survey, real, sim) -> pd.DataFrame:
